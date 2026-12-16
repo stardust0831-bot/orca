@@ -324,6 +324,29 @@ describe('remote terminal frame-drop resync', () => {
     }
   })
 
+  it('keeps newer live text when a streamed recovery ends behind it', async () => {
+    vi.useFakeTimers()
+    const { data, snapshots, stream } = await subscribeClient()
+    try {
+      server.streamNextRecoverySnapshot = true
+      server.output('first')
+      server.dropNextOutput = true
+      server.output('lost')
+      server.output('gap')
+      server.streamRecoveryChunk('OLD')
+      server.output('new')
+      server.endStreamedRecovery()
+
+      expect(data).toEqual(['first', 'new'])
+      expect(snapshots).toEqual(['INITIAL'])
+      await vi.advanceTimersByTimeAsync(10_500)
+      expect(snapshots).toEqual(['INITIAL', '\x1b[?2026l\x1b[2J\x1b[3J\x1b[HRECOVERED'])
+    } finally {
+      stream.close()
+      vi.useRealTimers()
+    }
+  })
+
   it('does not re-request a recovery that is still streaming on a slow link', async () => {
     vi.useFakeTimers()
     try {

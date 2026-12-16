@@ -38,6 +38,7 @@ export type RemoteRuntimeMultiplexedTerminalState = {
   pendingSnapshotRequest: RemoteRuntimeSnapshotRequest | null
   // Output seq is the UTF-16 high-water; offset gaps expose backpressure drops and trigger snapshot recovery instead of corrupt paint.
   expectedSeq: number | undefined
+  liveRecoverySeq?: number | undefined
   // Why: compare command probes when initial/live frames supplied no high-water.
   commandProbeBaselineSeq: number | undefined
   recoverySnapshotSeq: number | undefined
