@@ -72,9 +72,14 @@ export abstract class RemoteRuntimeTerminalBinarySnapshots extends RemoteRuntime
       }
       // Initial truncation drops retained history, but the latest-screen image remains authoritative.
       // Why: a recovery the host marks unavailable carries '' that is not the buffer; applying it erases the pane.
+      // A recovery clears the pane. It must cover live text painted while expectedSeq was frozen.
+      const behindLiveOutput =
+        typeof info?.seq === 'number' &&
+        info.seq < Math.max(stream.expectedSeq ?? 0, stream.liveRecoverySeq ?? 0)
       const snapshotApplied =
         target === 'recovery'
-          ? classifySnapshotAvailability(stream.snapshotOverflowed, info).kind === 'snapshot'
+          ? !behindLiveOutput &&
+            classifySnapshotAvailability(stream.snapshotOverflowed, info).kind === 'snapshot'
           : !stream.snapshotOverflowed && (target === 'initial' || info?.truncated !== true)
       const matchesPendingRequest =
         target === 'request' &&
@@ -165,6 +170,7 @@ export abstract class RemoteRuntimeTerminalBinarySnapshots extends RemoteRuntime
           stream.expectedSeq = typeof info?.seq === 'number' ? info.seq : undefined
           stream.commandProbeBaselineSeq = undefined
           stream.recoverySnapshotSeq = typeof info?.seq === 'number' ? info.seq : undefined
+          stream.liveRecoverySeq = undefined
           stream.pausedOutputGapExpected = false
           stream.resyncAttempts = 0
           stream.resyncInFlight = false

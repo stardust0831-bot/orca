@@ -123,6 +123,9 @@ export abstract class RemoteRuntimeTerminalBinaryController extends RemoteRuntim
         this.requestResyncSnapshot(stream)
         return
       }
+      if (resyncInFlight && typeof seq === 'number') {
+        stream.liveRecoverySeq = Math.max(stream.liveRecoverySeq ?? 0, seq)
+      }
       if (typeof seq === 'number' && !resyncInFlight) {
         stream.pausedOutputGapExpected = false
         stream.expectedSeq = seq
